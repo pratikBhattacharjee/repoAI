@@ -324,82 +324,159 @@ Tracks indexing metadata:
 
 > **Example**: In a 10,000-file codebase, if you modify 5 files, only those 5 are re-embedded!
 
-## Troubleshooting
+## 🔧 Troubleshooting
 
-### "OPENAI_API_KEY not found"
+### Common Issues
 
-Make sure you've created a `.env` file with your API key:
+<details>
+<summary><b>❌ "OPENAI_API_KEY not found in environment"</b></summary>
 
+**Solution 1**: Create a `.env` file
 ```bash
 cp .env.example .env
-# Edit .env and add your key
+# Edit .env and add: OPENAI_API_KEY=sk-your-actual-key
 ```
 
-Or set it as an environment variable:
-
+**Solution 2**: Set environment variable
 ```bash
-export OPENAI_API_KEY=sk-your-key-here
+# Linux/macOS
+export OPENAI_API_KEY=sk-your-actual-key
+
+# Windows (PowerShell)
+$env:OPENAI_API_KEY="sk-your-actual-key"
 ```
+</details>
 
-### "No index found"
+<details>
+<summary><b>❌ "No index found"</b></summary>
 
-Run the index command first:
-
+You need to index the repository first:
 ```bash
 repoai index .
 ```
+</details>
 
-### "No indexable files found"
+<details>
+<summary><b>❌ "No indexable files found"</b></summary>
 
-Make sure you're in a directory with code files. Check that your files aren't in ignored directories (like `node_modules`, `.git`, etc.).
+**Possible causes:**
+- You're in an empty directory
+- All files are in ignored directories (`.git`, `node_modules`, etc.)
+- Files are binary or over 1MB
 
-### Embeddings taking too long
+**Solution**: Verify you're in the right directory with code files.
+</details>
 
-For very large repositories:
+<details>
+<summary><b>⏱️ Indexing is taking too long</b></summary>
 
-1. Consider indexing only specific subdirectories
-2. Adjust `EMBEDDING_BATCH_SIZE` in config.py (default: 100)
-3. Use incremental indexing to avoid re-processing everything
+**For large repositories:**
 
-### API rate limits
+1. Index specific subdirectories:
+   ```bash
+   repoai index ./src  # Only index src folder
+   ```
 
-If you hit OpenAI rate limits:
+2. Adjust batch size in `repoai/config.py`:
+   ```python
+   EMBEDDING_BATCH_SIZE = 50  # Reduce from default 100
+   ```
 
-1. Reduce `EMBEDDING_BATCH_SIZE` in config.py
-2. Wait a few minutes and try again
-3. Consider upgrading your OpenAI plan for higher limits
+3. Use incremental indexing—it's much faster after the first run!
+</details>
 
-## Development
+<details>
+<summary><b>🚫 OpenAI API rate limits</b></summary>
 
-### Running Tests
+**Solutions:**
+1. Reduce `EMBEDDING_BATCH_SIZE` in `config.py`
+2. Wait 60 seconds and retry
+3. Upgrade your OpenAI plan for higher limits
+4. Consider using a different embedding model with higher rate limits
+</details>
 
+<details>
+<summary><b>🐛 ModuleNotFoundError or import errors</b></summary>
+
+Ensure you've installed the package properly:
 ```bash
-pytest tests/
+pip install -e .
 ```
+
+Or install dependencies directly:
+```bash
+pip install -r requirements.txt
+```
+</details>
+
+## 🧪 Development
 
 ### Project Structure
 
 ```
 repoai/
-├── repoai/
+├── repoai/              # Main package
+│   ├── __init__.py      # Package initialization
+│   ├── cli.py           # Command-line interface (367 lines)
+│   ├── config.py        # Configuration constants (95 lines)
+│   ├── fs.py            # File system utilities (136 lines)
+│   ├── chunking.py      # Text chunking algorithm (65 lines)
+│   ├── embeddings.py    # OpenAI embeddings wrapper (97 lines)
+│   ├── index_store.py   # JSONL storage & metadata (285 lines)
+│   ├── retrieval.py     # Cosine similarity search (90 lines)
+│   ├── qa.py            # Question-answering engine (128 lines)
+│   └── utils.py         # Helper utilities (58 lines)
+├── tests/               # Test suite
 │   ├── __init__.py
-│   ├── cli.py           # CLI entry point
-│   ├── config.py        # Configuration constants
-│   ├── fs.py            # File system utilities
-│   ├── chunking.py      # Text chunking
-│   ├── embeddings.py    # OpenAI embeddings API
-│   ├── index_store.py   # Index storage (JSONL)
-│   ├── retrieval.py     # Similarity search
-│   ├── qa.py            # Q&A with LLM
-│   └── utils.py         # Helper utilities
-├── tests/
-│   ├── test_chunking.py
-│   └── test_ignore_rules.py
-├── README.md
-├── requirements.txt
-├── pyproject.toml
-└── .gitignore
+│   ├── test_chunking.py      # Chunking algorithm tests
+│   └── test_ignore_rules.py  # File filtering tests
+├── .env.example         # Environment template
+├── .gitignore           # Git ignore rules
+├── pyproject.toml       # Package configuration
+├── README.md            # This file
+└── requirements.txt     # Python dependencies
 ```
+
+### Running Tests
+
+```bash
+# Run all tests
+pytest tests/
+
+# Run with coverage
+pytest tests/ --cov=repoai
+
+# Run specific test file
+pytest tests/test_chunking.py -v
+
+# Run with verbose output
+pytest tests/ -vv
+```
+
+### Code Quality
+
+```bash
+# Format code with Black
+black repoai/ tests/
+
+# Type checking with mypy
+mypy repoai/
+
+# Linting with flake8
+flake8 repoai/ tests/
+```
+
+### Contributing Guidelines
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Write tests for new functionality
+4. Ensure all tests pass (`pytest tests/`)
+5. Commit with clear messages (`git commit -m 'Add amazing feature'`)
+6. Push to your fork (`git push origin feature/amazing-feature`)
+7. Open a Pull Request
+
+> **Note**: This is a personal hobby project, so contributions are welcome but reviewed at the maintainer's discretion.
 
 ## License
 
